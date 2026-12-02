@@ -1,0 +1,24 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "jsx": "preserve",
+    "allowJs": true,
+    "noEmit": true,
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@living-ascii/shared-types": ["../../packages/shared-types/src/index.ts"],
+      "@living-ascii/ascii-engine": ["../../packages/ascii-engine/src/index.ts"],
+      "@living-ascii/graphics-core": ["../../packages/graphics-core/src/index.ts"],
+      "@living-ascii/facial-rig": ["../../packages/facial-rig/src/index.ts"],
+      "@living-ascii/animation-engine": ["../../packages/animation-engine/src/index.ts"],
+      "@living-ascii/audio-engine": ["../../packages/audio-engine/src/index.ts"],
+      "@living-ascii/export-engine": ["../../packages/export-engine/src/index.ts"],
+      "@living-ascii/storage": ["../../packages/storage/src/index.ts"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Concept B: Geometric LA Terminal Monogram -->
+  <!-- L frame -->
+  <path fill="#000000" d="M 36 44 H 64 V 184 H 124 V 212 H 36 Z"/>
+  <!-- A peak & legs -->
+  <path fill="#000000" fill-rule="evenodd" d="
+    M 152 44 H 180 L 224 212 H 194 L 166 96 L 138 212 H 108 Z
+  "/>
+  <!-- Blinking cursor crossbar -->
+  <rect x="144" y="142" width="44" height="24" fill="#000000"/>
+</svg>

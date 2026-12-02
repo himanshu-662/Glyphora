@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <radialGradient id="skin" cx="46%" cy="44%" r="55%">
+      <stop offset="0%" stop-color="#f2f2f2"/>
+      <stop offset="55%" stop-color="#9e9e9e"/>
+      <stop offset="100%" stop-color="#222222"/>
+    </radialGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2f2f2f"/>
+      <stop offset="100%" stop-color="#0b0b0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="#ffffff"/>
+  <!-- Shoulders & Coat -->
+  <path d="M130 800 C150 610, 260 560, 400 560 C540 560, 650 610, 670 800 Z" fill="url(#coat)"/>
+  <path d="M310 560 L400 680 L490 560 Z" fill="#dcdcdc"/>
+  <!-- Neck -->
+  <rect x="350" y="455" width="100" height="125" rx="36" fill="#777777"/>
+  <!-- Hair Silhouette -->
+  <path d="M235 390 C215 220, 300 130, 400 130 C510 130, 585 220, 565 390 C555 460, 520 490, 480 480 L320 480 C280 490, 245 460, 235 390 Z" fill="#181818"/>
+  <!-- Face -->
+  <ellipse cx="400" cy="340" rx="125" ry="158" fill="url(#skin)"/>
+  <!-- Hair Waves -->
+  <path d="M265 280 C295 165, 455 150, 535 265 C485 205, 345 195, 265 280 Z" fill="#121212"/>
+  <!-- Eyebrows -->
+  <path d="M312 276 Q348 260 380 274" stroke="#181818" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path d="M420 274 Q452 260 488 276" stroke="#181818" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <!-- Left Eye -->
+  <ellipse cx="348" cy="304" rx="28" ry="14" fill="#ffffff"/>
+  <circle cx="348" cy="304" r="11" fill="#151515"/>
+  <circle cx="344" cy="300" r="3.5" fill="#ffffff"/>
+  <!-- Right Eye -->
+  <ellipse cx="452" cy="304" rx="28" ry="14" fill="#ffffff"/>
+  <circle cx="452" cy="304" r="11" fill="#151515"/>
+  <circle cx="448" cy="300" r="3.5" fill="#ffffff"/>
+  <!-- Nose -->
+  <path d="M400 302 L392 372 Q400 382 412 372" stroke="#4a4a4a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- Lips -->
+  <path d="M362 418 Q400 406 438 418 Q400 442 362 418 Z" fill="#4f4f4f"/>
+</svg>

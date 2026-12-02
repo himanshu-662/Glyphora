@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Concept A: Living Eye Aperture (True one-color evenodd holes, zero white fills) -->
+  <path fill="#000000" fill-rule="evenodd" d="
+    M 20 128
+    C 58 64, 198 64, 236 128
+    C 198 192, 58 192, 20 128 Z
+    M 128 84
+    A 44 44 0 1 0 128 172
+    A 44 44 0 1 0 128 84 Z
+  "/>
+  <path fill="#000000" fill-rule="evenodd" d="
+    M 128 106
+    A 22 22 0 1 0 128 150
+    A 22 22 0 1 0 128 106 Z
+    M 139 113
+    A 6 6 0 1 0 139 125
+    A 6 6 0 1 0 139 113 Z
+  "/>
+</svg>
