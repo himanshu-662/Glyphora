@@ -1,5 +1,5 @@
 {
-  "name": "living-ascii-studio",
+  "name": "glyphora",
   "version": "1.0.0",
   "private": true,
   "workspaces": [
@@ -8,9 +8,10 @@
   ],
   "scripts": {
     "dev": "npm --workspace=apps/web run dev",
+    "dev:api": "npm --workspace=apps/api run dev",
     "build": "npm --workspace=apps/web run build",
     "start": "npm --workspace=apps/web run start",
-    "typecheck": "tsc --noEmit -p tsconfig.base.json && npm --workspace=apps/web run typecheck",
+    "typecheck": "tsc --noEmit -p tsconfig.base.json && npm --workspace=apps/web run typecheck && npm --workspace=apps/api run typecheck",
     "test": "vitest run",
     "test:watch": "vitest"
   },
