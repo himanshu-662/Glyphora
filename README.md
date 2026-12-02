@@ -31,11 +31,11 @@ Glyphora is a full-stack, privacy-first creative studio that transforms static p
 
 ```text
 Glyphora/
-├── apps/
-│   ├── web/                 # Next.js 15 + React 19 + Tailwind + Zustand Frontend & Serverless APIs
-│   │   ├── prisma/          # PostgreSQL schema (User, Project, ProjectAsset, SharedExperience, GalleryItem, Subscription)
-│   │   └── public/          # Brand icons (/brand/*) & 6 curated studio samples (/demos/*)
-│   └── api/                 # Standalone Node/TypeScript backend API service (port 4000)
+├── frontend/                # Next.js 15 + React 19 + Tailwind + Zustand Frontend & Serverless APIs
+│   └── public/              # Brand icons (/brand/*) & 6 curated studio samples (/demos/*)
+├── backend/                 # Standalone Node/TypeScript API server (port 4000) & Prisma schema
+│   ├── prisma/              # PostgreSQL schema (User, Project, ProjectAsset, SharedExperience, GalleryItem, Subscription)
+│   └── src/                 # REST endpoints (/api/health, /api/projects, /api/shares, /api/gallery, /api/billing/checkout)
 ├── packages/
 │   ├── shared-types/        # Core TypeScript contracts
 │   ├── ascii-engine/        # Luminance, Sobel, unsharp mask, ramps & themes
@@ -65,10 +65,10 @@ npm test
 npm run typecheck
 npm run dev
 ```
-- **Frontend & Serverless APIs:** `http://localhost:3000`
-- **Standalone Backend API (`apps/api`):**
+- **Frontend:** `http://localhost:3000`
+- **Standalone Backend API (`backend/`):**
   ```bash
-  npm run dev:api
+  npm run dev:backend
   ```
   Runs on `http://localhost:4000` (`GET /api/health`, `GET/POST /api/projects`, `POST /api/shares`, `GET/DELETE /api/shares/:token`, `GET /api/gallery`, `GET/POST /api/billing/checkout`).
 
@@ -84,7 +84,7 @@ NEXTAUTH_SECRET=""
 
 ## Deployment (Vercel)
 
-The repository includes [`vercel.json`](./vercel.json) pre-configured for the Next.js full-stack app (`apps/web`):
+The repository includes [`vercel.json`](./vercel.json) pre-configured for the Next.js app (`frontend/`):
 ```bash
 npx vercel --prod
 ```
