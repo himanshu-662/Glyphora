@@ -16,7 +16,9 @@
       "@living-ascii/animation-engine": ["../packages/animation-engine/src/index.ts"],
       "@living-ascii/audio-engine": ["../packages/audio-engine/src/index.ts"],
       "@living-ascii/export-engine": ["../packages/export-engine/src/index.ts"],
-      "@living-ascii/storage": ["../packages/storage/src/index.ts"]
+      "@living-ascii/storage": ["../packages/storage/src/index.ts"],
+      "@living-ascii/auth": ["../packages/auth/src/index.ts"],
+      "@living-ascii/auth/security": ["../packages/auth/src/security.ts"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

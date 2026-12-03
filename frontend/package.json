@@ -12,6 +12,7 @@
     "@living-ascii/animation-engine": "*",
     "@living-ascii/ascii-engine": "*",
     "@living-ascii/audio-engine": "*",
+    "@living-ascii/auth": "*",
     "@living-ascii/export-engine": "*",
     "@living-ascii/facial-rig": "*",
     "@living-ascii/graphics-core": "*",

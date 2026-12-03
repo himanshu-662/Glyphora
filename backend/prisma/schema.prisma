@@ -8,18 +8,49 @@ datasource db {
 }
 
 model User {
-  id               String         @id @default(cuid())
-  email            String         @unique
-  displayName      String?
-  avatarUrl        String?
-  subscriptionTier String         @default("free")
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-  projects         Project[]
-  themes           Theme[]
-  galleryItems     GalleryItem[]
-  subscription     Subscription?
-  usageRecords     UsageRecord[]
+  id                  String         @id @default(cuid())
+  email               String         @unique
+  passwordHash        String
+  displayName         String?
+  avatarUrl           String?
+  role                String         @default("user")
+  subscriptionTier    String         @default("free")
+  emailVerified       Boolean        @default(false)
+  failedLoginAttempts Int            @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  projects            Project[]
+  themes              Theme[]
+  galleryItems        GalleryItem[]
+  subscription        Subscription?
+  usageRecords        UsageRecord[]
+  sessions            Session[]
+  auditLogs           AuditLog[]
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime  @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  target    String?
+  ipAddress String?
+  metadata  Json?
+  createdAt DateTime @default(now())
 }
 
 model Project {
@@ -75,6 +106,7 @@ model SharedExperience {
   id              String    @id @default(cuid())
   projectId       String
   project         Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  ownerUserId     String?
   shareTokenHash  String    @unique
   title           String
   dedication      String?

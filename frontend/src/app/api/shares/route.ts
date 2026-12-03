@@ -1,8 +1,14 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { generateShareToken, hashToken, memoryStore } from "@/lib/serverStore";
+import { hashPassword } from "@living-ascii/auth";
+import { getClientIp, requireAuth } from "@/lib/authServer";
+import { generateShareToken, hashToken, memoryStore, recordAuditLog } from "@/lib/serverStore";
 import type { RevealId } from "@living-ascii/shared-types";
 
 export async function POST(req: NextRequest) {
+  const auth = requireAuth(req, "share:create");
+  if ("error" in auth) return auth.error;
+
   try {
     const body = (await req.json()) as {
       recipientName?: string;
@@ -21,25 +27,34 @@ export async function POST(req: NextRequest) {
 
     const token = generateShareToken();
     const tokenHash = hashToken(token);
-    const id = `gift_${Date.now().toString(36)}`;
+    const id = `gift_${crypto.randomUUID()}`;
     const now = new Date();
-    const expiresAt = body.expiresInDays
-      ? new Date(now.getTime() + body.expiresInDays * 86400_000).toISOString()
+    const expiresDays = body.expiresInDays ? Math.min(365, Math.max(1, Number(body.expiresInDays))) : undefined;
+    const expiresAt = expiresDays
+      ? new Date(now.getTime() + expiresDays * 86400_000).toISOString()
       : undefined;
 
     memoryStore.shares.set(tokenHash, {
       id,
+      ownerUserId: auth.ctx.user.id,
       tokenHash,
       recipientName: String(body.recipientName || "Someone Special").slice(0, 80),
-      senderName: String(body.senderName || "A Friend").slice(0, 80),
+      senderName: String(body.senderName || auth.ctx.user.displayName || "A Friend").slice(0, 80),
       dedication: String(body.dedication).slice(0, 600),
       revealId: body.revealId || "roseBloom",
       themeId: body.themeId || "rose-gold",
       createdAt: now.toISOString(),
       expiresAt,
       hasPassword: Boolean(body.password),
-      passwordHash: body.password ? hashToken(body.password) : undefined,
+      passwordHash: body.password ? hashPassword(String(body.password)) : undefined,
       snapshotSvg: body.snapshotSvg ? String(body.snapshotSvg).slice(0, 450_000) : undefined
+    });
+
+    recordAuditLog({
+      userId: auth.ctx.user.id,
+      action: "share.created",
+      target: id,
+      ipAddress: getClientIp(req)
     });
 
     return NextResponse.json({ id, token, shareUrl: `/gift/${token}` }, { status: 201 });

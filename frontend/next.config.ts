@@ -9,7 +9,8 @@ const nextConfig: NextConfig = {
     "@living-ascii/animation-engine",
     "@living-ascii/audio-engine",
     "@living-ascii/export-engine",
-    "@living-ascii/storage"
+    "@living-ascii/storage",
+    "@living-ascii/auth"
   ]
 };
 

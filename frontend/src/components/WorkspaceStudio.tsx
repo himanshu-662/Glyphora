@@ -17,6 +17,7 @@ import {
 } from "@living-ascii/export-engine";
 import { clearSessionStorageAll } from "@living-ascii/storage";
 import { BUILTIN_SAMPLES } from "@/lib/samples";
+import { useAuthStore } from "@/store/authStore";
 import { useStudioStore, type StudioTab } from "@/store/studioStore";
 import { StudioStage, type StudioStageHandle } from "./StudioStage";
 import { GlyphoraLogo } from "./GlyphoraLogo";
@@ -98,6 +99,13 @@ export function WorkspaceStudio({
     Array<{ id: string; title: string; author: string; category: string; themeName: string; likes: number; revealId: string }>
   >([]);
   const [tier, setTier] = useState<"free" | "pro" | "studio">("free");
+  const { user: authUser, initialized: authInitialized, fetchMe } = useAuthStore();
+
+  useEffect(() => {
+    if (!authInitialized) {
+      fetchMe();
+    }
+  }, [authInitialized, fetchMe]);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.innerWidth < 768) {
@@ -239,12 +247,18 @@ export function WorkspaceStudio({
         .then((d) => setGalleryItems(d.items || []))
         .catch(() => {});
     } else if (activeTab === "account") {
-      fetch("/api/billing/checkout")
-        .then((r) => r.json())
-        .then((d) => setTier(d.tier || "free"))
-        .catch(() => {});
+      if (authUser) {
+        fetch("/api/billing/checkout", { credentials: "include" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d?.tier) setTier(d.tier);
+          })
+          .catch(() => {});
+      } else {
+        setTier("free");
+      }
     }
-  }, [activeTab]);
+  }, [activeTab, authUser]);
 
   useEffect(() => {
     if (activeTab === "media") setActiveTab("render");
@@ -380,6 +394,7 @@ export function WorkspaceStudio({
     const res = await fetch("/api/shares", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({
         recipientName: recipient || "Friend",
         senderName: sender || "Someone",
@@ -391,10 +406,16 @@ export function WorkspaceStudio({
         snapshotSvg
       })
     });
+    if (res.status === 401) {
+      notify("Please sign in to create a cloud gift link");
+      return;
+    }
     const data = await res.json();
     if (data.shareUrl) {
       setShareUrl(`${window.location.origin}${data.shareUrl}`);
       notify("Gift link ready");
+    } else if (data.error) {
+      notify(data.error);
     }
   };
 
@@ -1226,6 +1247,42 @@ export function WorkspaceStudio({
 
               {activeTab === "account" && (
                 <div className="space-y-2.5">
+                  {authUser ? (
+                    <div className="p-2.5 rounded-md border border-zinc-800 bg-zinc-900/60 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-medium text-zinc-100 truncate">
+                          {authUser.displayName}
+                        </div>
+                        <div className="text-[10px] text-zinc-400 truncate">{authUser.email}</div>
+                      </div>
+                      <Link
+                        href="/account"
+                        className="shrink-0 px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] text-zinc-200"
+                      >
+                        Manage
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="p-2.5 rounded-md border border-teal-400/30 bg-teal-400/10 space-y-2">
+                      <div className="text-[11px] text-teal-100">
+                        Sign in to sync cloud projects, manage plans, and create protected gift links.
+                      </div>
+                      <div className="flex gap-2">
+                        <Link
+                          href="/login?next=/studio"
+                          className="flex-1 py-1.5 rounded bg-zinc-100 text-zinc-950 text-center text-[11px] font-semibold hover:bg-white"
+                        >
+                          Sign In
+                        </Link>
+                        <Link
+                          href="/register?next=/studio"
+                          className="flex-1 py-1.5 rounded border border-zinc-700 text-zinc-200 text-center text-[11px] hover:bg-zinc-900"
+                        >
+                          Register
+                        </Link>
+                      </div>
+                    </div>
+                  )}
                   <div className="text-[11px] text-zinc-400">
                     Active plan: <strong className="uppercase text-zinc-100">{tier}</strong>
                   </div>
@@ -1242,8 +1299,13 @@ export function WorkspaceStudio({
                         const res = await fetch("/api/billing/checkout", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
+                          credentials: "include",
                           body: JSON.stringify({ tier: id })
                         });
+                        if (res.status === 401) {
+                          notify("Sign in required to change plan");
+                          return;
+                        }
                         const data = await res.json();
                         if (data.tier) {
                           setTier(data.tier);

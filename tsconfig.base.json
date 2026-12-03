@@ -20,7 +20,8 @@
       "@living-ascii/animation-engine": ["packages/animation-engine/src/index.ts"],
       "@living-ascii/audio-engine": ["packages/audio-engine/src/index.ts"],
       "@living-ascii/export-engine": ["packages/export-engine/src/index.ts"],
-      "@living-ascii/storage": ["packages/storage/src/index.ts"]
+      "@living-ascii/storage": ["packages/storage/src/index.ts"],
+      "@living-ascii/auth": ["packages/auth/src/index.ts"]
     }
   },
   "include": ["packages/*/src/**/*.ts", "tests/**/*.ts"]

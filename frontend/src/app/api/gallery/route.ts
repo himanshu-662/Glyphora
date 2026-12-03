@@ -1,5 +1,7 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { memoryStore } from "@/lib/serverStore";
+import { getClientIp, requireAuth } from "@/lib/authServer";
+import { memoryStore, recordAuditLog } from "@/lib/serverStore";
 
 export async function GET(req: NextRequest) {
   const category = req.nextUrl.searchParams.get("category");
@@ -17,6 +19,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = requireAuth(req, "gallery:publish");
+  if ("error" in auth) return auth.error;
+
   try {
     const body = (await req.json()) as {
       title?: string;
@@ -29,9 +34,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "title is required" }, { status: 400 });
     }
     const item = {
-      id: `gal_${Date.now().toString(36)}`,
+      id: `gal_${crypto.randomUUID()}`,
+      userId: auth.ctx.user.id,
       title: String(body.title).slice(0, 80),
-      author: String(body.author || "Creator").slice(0, 40),
+      author: String(body.author || auth.ctx.user.displayName || "Creator").slice(0, 40),
       category: body.category || "portrait",
       themeName: String(body.themeName || "Original Color").slice(0, 40),
       likes: 1,
@@ -39,6 +45,14 @@ export async function POST(req: NextRequest) {
       publishedAt: new Date().toISOString()
     };
     memoryStore.gallery.unshift(item);
+
+    recordAuditLog({
+      userId: auth.ctx.user.id,
+      action: "gallery.published",
+      target: item.id,
+      ipAddress: getClientIp(req)
+    });
+
     return NextResponse.json({ item }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
