@@ -41,6 +41,8 @@ export class Canvas2DRenderer implements ASCIIRenderer {
   protected shockwaves = new ShockwavePool(12);
   protected matrixDrops: Array<{ y: number; speed: number }> = [];
   protected pointer = { x: 0.5, y: 0.5, active: false };
+  protected gaze = { x: 0, y: 0 };
+  protected eyelidSamples: Array<{ ch: string; r: number; g: number; b: number; lum: number } | null> = [null, null];
   protected revealStart = performance.now();
   protected paused = false;
   protected fpsAvg = 60;
@@ -195,6 +197,10 @@ export class Canvas2DRenderer implements ASCIIRenderer {
     return this.grid;
   }
 
+  getSourceImage(): HTMLImageElement | null {
+    return this.sourceImage;
+  }
+
   private rebuildStaticGrid(): void {
     if (!this.sourceImage || !this.canvas) return;
     const vw = this.canvas.clientWidth || window.innerWidth;
@@ -224,12 +230,28 @@ export class Canvas2DRenderer implements ASCIIRenderer {
 
     const rgba = this.offCtx.getImageData(0, 0, layout.cols, layout.rows).data;
     this.grid = buildASCIIGridFromRGBA(rgba, layout, this.settings);
+    this.sampleEyelidColors();
     if (this.matrixDrops.length !== layout.cols) {
       this.matrixDrops = Array.from({ length: layout.cols }, () => ({
         y: Math.random() * -40,
         speed: 14 + Math.random() * 24
       }));
     }
+  }
+
+  private sampleEyelidColors(): void {
+    const grid = this.grid;
+    if (!grid) return;
+    this.eyelidSamples = this.settings.rig.eyes.map((eye) => {
+      const sampleCol = Math.min(grid.cols - 1, Math.max(0, Math.round(eye.x * grid.cols)));
+      const sampleRow = Math.min(
+        grid.rows - 1,
+        Math.max(0, Math.round((eye.y - eye.h * 1.35) * grid.rows))
+      );
+      const c = grid.cells[sampleRow * grid.cols + sampleCol];
+      if (!c) return null;
+      return { ch: ":", r: c.r, g: c.g, b: c.b, lum: c.lum };
+    });
   }
 
   render(timestamp: number): void {
@@ -300,8 +322,26 @@ export class Canvas2DRenderer implements ASCIIRenderer {
         ? this.blinkCtrl.update(now, this.settings.blinkEnabled)
         : 0;
 
-    const gazeX = this.settings.eyeTrackingEnabled ? (this.pointer.x - 0.5) * 2 : 0;
-    const gazeY = this.settings.eyeTrackingEnabled ? (this.pointer.y - 0.5) * 2 : 0;
+    // Smooth gaze toward cursor relative to actual eye midpoint (or subtle idle wander)
+    const eyes = this.settings.rig.eyes;
+    const eyeMidX = grid.drawX + ((eyes[0].x + eyes[1].x) * 0.5) * grid.drawW;
+    const eyeMidY = grid.drawY + ((eyes[0].y + eyes[1].y) * 0.5) * grid.drawH;
+    const wanderX = Math.sin(t * 0.65) * 0.25;
+    const wanderY = Math.cos(t * 0.45) * 0.15;
+    const targetGazeX = this.settings.eyeTrackingEnabled
+      ? this.pointer.active
+        ? Math.max(-1, Math.min(1, (this.pointer.x * vw - eyeMidX) / 260))
+        : wanderX
+      : 0;
+    const targetGazeY = this.settings.eyeTrackingEnabled
+      ? this.pointer.active
+        ? Math.max(-1, Math.min(1, (this.pointer.y * vh - eyeMidY) / 220))
+        : wanderY
+      : 0;
+    this.gaze.x += (targetGazeX - this.gaze.x) * 0.14;
+    this.gaze.y += (targetGazeY - this.gaze.y) * 0.14;
+    const gazeX = this.gaze.x;
+    const gazeY = this.gaze.y;
 
     const revealElapsed = (now - this.revealStart) / Math.max(200, this.settings.revealDuration);
     const isRevealing = revealElapsed < 1 || this.settings.revealLoop || this.settings.revealId === "fadeLoop" || this.settings.revealId === "fadeOut";
@@ -373,28 +413,49 @@ export class Canvas2DRenderer implements ASCIIRenderer {
           py += this.settings.rig.wind.y * gust * 2.5 * motion;
         }
         if (cell.eyeIndex >= 0) {
-          if (blinkAmount > 0.02) {
-            const arch = Math.sqrt(Math.max(0, 1 - cell.eyeRelX * cell.eyeRelX));
-            const creaseY = 0.26 * arch;
-            const upperLidY = -arch + blinkAmount * (arch + creaseY);
-            const lowerLidY = arch - blinkAmount * (arch - creaseY);
-            if (cell.eyeRelY < upperLidY || cell.eyeRelY > lowerLidY) {
-              const nearSeam =
-                Math.abs(cell.eyeRelY - upperLidY) < 0.32 ||
-                (blinkAmount > 0.82 && Math.abs(cell.eyeRelY - creaseY) < 0.34);
-              ch = nearSeam ? (Math.abs(cell.eyeRelX) > 0.45 ? "~" : "_") : ":";
-              customColor = isPaper
-                ? `rgba(${nearSeam ? 25 : 145},${nearSeam ? 25 : 140},${nearSeam ? 25 : 132},${cell.alpha})`
-                : this.settings.colorMode === "original" && theme.id === "original"
-                  ? `rgba(${nearSeam ? 215 : 145},${nearSeam ? 175 : 110},${nearSeam ? 155 : 95},${cell.alpha})`
-                  : resolveCellColor(cell, this.settings, nearSeam ? 1.15 : 0.55);
-            } else {
-              px += gazeX * 1.4 * motion;
-              py += gazeY * 0.9 * motion;
+          // 1. Move the pupil/iris inside the eye socket toward the cursor
+          const shiftCol = Math.round(gazeX * 2.4 * motion);
+          const shiftRow = Math.round(gazeY * 1.4 * motion);
+          const srcCol = cell.col - shiftCol;
+          const srcRow = cell.row - shiftRow;
+          let activeCell = cell;
+          if (
+            srcCol >= 0 &&
+            srcCol < grid.cols &&
+            srcRow >= 0 &&
+            srcRow < grid.rows &&
+            Math.abs(cell.eyeRelX) < 0.88
+          ) {
+            const src = grid.cells[srcRow * grid.cols + srcCol];
+            if (src && src.eyeIndex === cell.eyeIndex) {
+              ch = src.ch;
+              activeCell = src;
+              customColor = resolveCellColor(src, this.settings, boost);
             }
-          } else {
-            px += gazeX * 1.4 * motion;
-            py += gazeY * 0.9 * motion;
+          }
+
+          // 2. Supernatural curved eyelid closure from top to bottom with sampled skin tone
+          if (blinkAmount > 0.02) {
+            const arch = Math.sqrt(Math.max(0.15, 1 - cell.eyeRelX * cell.eyeRelX));
+            const lidLine = (-1 + 2.2 * blinkAmount) * arch;
+            if (cell.eyeRelY < lidLine - 0.32) {
+              const lid = this.eyelidSamples[cell.eyeIndex];
+              ch = lid ? lid.ch : ":";
+              if (isPaper) {
+                customColor = `rgba(145,140,132,${cell.alpha * 0.75})`;
+              } else if (lid && this.settings.colorMode === "original" && theme.id === "original") {
+                customColor = `rgba(${lid.r},${lid.g},${lid.b},${cell.alpha})`;
+              } else {
+                customColor = resolveCellColor(activeCell, this.settings, 0.55);
+              }
+            } else if (cell.eyeRelY < lidLine + 0.32 && blinkAmount > 0.05) {
+              ch = "-";
+              customColor = isPaper
+                ? `rgba(20,20,20,${cell.alpha})`
+                : this.settings.colorMode === "original" && theme.id === "original"
+                  ? `rgba(28,22,20,${cell.alpha})`
+                  : resolveCellColor(activeCell, this.settings, 0.25);
+            }
           }
         }
       } else if (shaderMode === "matrix") {

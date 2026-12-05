@@ -78,7 +78,7 @@ export interface PortraitRig {
   wind: { x: number; y: number };
   bodyRegion?: { topY: number; halfWidth: number };
   hairRegion?: { maxY: number };
-  source: "default" | "mediapipe" | "manual-3click" | "debug-edit";
+  source: "default" | "auto-detected" | "mediapipe" | "manual-3click" | "debug-edit";
   confidence: number;
 }
 

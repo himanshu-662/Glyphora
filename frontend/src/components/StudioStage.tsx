@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import type { MediaSource } from "@living-ascii/shared-types";
 import { createBestRenderer, Canvas2DRenderer } from "@living-ascii/graphics-core";
-import { buildRigFromThreeClicks } from "@living-ascii/facial-rig";
+import { autoDetectPortraitRig, buildRigFromThreeClicks } from "@living-ascii/facial-rig";
 import { loadSessionAssetBlob, loadSessionProject, saveSessionAssetBlob } from "@living-ascii/storage";
 import { BUILTIN_THEMES } from "@living-ascii/ascii-engine";
 import { useStudioStore } from "@/store/studioStore";
@@ -97,6 +97,17 @@ export function StudioStage({ stageRef, debugTarget, onSelectDebugTarget }: Stud
           useStudioStore.getState().setSourceLabel("LIVE");
         }
         await renderer.loadSource(source);
+
+        // Automatically detect eyes & face relative to newly uploaded images
+        if (source.type === "image" || source.type === "gif") {
+          const img = renderer.getSourceImage();
+          if (img) {
+            const detected = await autoDetectPortraitRig(img);
+            if (detected) {
+              useStudioStore.getState().updateRig(detected);
+            }
+          }
+        }
       };
 
       stageRef.current = {
